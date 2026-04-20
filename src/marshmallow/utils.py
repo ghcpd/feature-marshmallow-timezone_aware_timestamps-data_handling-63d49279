@@ -44,10 +44,12 @@ def from_timestamp(value: typing.Any) -> dt.datetime:
     if value < 0:
         raise ValueError("Not a valid POSIX timestamp")
 
-    # Load a timestamp with utc as timezone to prevent using system timezone.
-    # Preserve timezone info to ensure correct timezone-aware handling downstream.
+    # Load a timestamp with UTC to prevent using the system timezone, then
+    # return a naive datetime to preserve marshmallow's historical behavior.
     try:
-        return dt.datetime.fromtimestamp(value, tz=dt.timezone.utc)
+        return dt.datetime.fromtimestamp(value, tz=dt.timezone.utc).replace(
+            tzinfo=None
+        )
     except OverflowError as exc:
         raise ValueError("Timestamp is too large") from exc
     except OSError as exc:
