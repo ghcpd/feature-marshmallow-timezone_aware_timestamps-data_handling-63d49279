@@ -1,0 +1,54 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-marshmallow-timezone_aware_timestamps-data_handling-63d49279_gpt-5.4_k0en0gfq/repo  (read & edit files here)
+- Docker container: bugbash-0e44a3ec  (test here, repo mounted at /repo)
+
+## Problem Statement
+## DateTime fields with timestamp format now return timezone-aware datetimes after upgrade
+
+Hi, I just upgraded marshmallow to the latest version and something is broken in my application.
+
+I have a schema that deserializes POSIX timestamps into datetime objects using `DateTime(format='timestamp')`. Before the upgrade, the deserialized datetimes were plain naive datetime objects (no timezone attached). After upgrading, they now come back with UTC timezone information attached.
+
+This is breaking my application because I store these datetimes in a database that expects naive datetimes, and now I'm getting comparison errors all over the place. My SQLAlchemy models are raising warnings about comparing timezone-aware and timezone-naive datetimes, and some of my equality checks in business logic are failing silently.
+
+For example, when I deserialize a timestamp like `1384043025`, I used to get back something like `datetime(2013, 11, 10, 0, 23, 45)` but now I get `datetime(2013, 11, 10, 0, 23, 45, tzinfo=timezone.utc)`. Same thing happens with `timestamp_ms` format.
+
+The same issue affects both integer and float timestamps. I also tried with millisecond timestamps and it's the same problem.
+
+I'm not sure if this is intentional or a bug. Maybe something changed with how Python's datetime module works in newer versions? Or maybe a dependency updated? I'm on Python 3.12 on Ubuntu 22.04.
+
+This is pretty urgent for us since our whole API pipeline depends on the datetime objects being naive (UTC-assumed). We have a lot of downstream code that does `if dt1 == dt2` comparisons and those all break when one side is aware and the other is naive.
+
+Is there some new configuration option I'm missing? I didn't see anything in the changelog about this change.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-0e44a3ec bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-timezone_aware_timestamps-data_handling-63d49279_gpt-5.4_k0en0gfq/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-0e44a3ec bash -c "cd /repo && python3 -m pytest tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1-expected4] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025-expected0] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025-expected1] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025.12-expected2] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025.123456-expected3] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp_ms-1000-expected6] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp_ms-1384043025000-expected5] tests/test_utils.py::test_from_timestamp[1676386740-expected0] tests/test_utils.py::test_from_timestamp[1676386740.58-expected1] tests/test_utils.py::test_from_timestamp_ms[1000-expected1] tests/test_utils.py::test_from_timestamp_ms[1676386740000-expected0] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-timezone_aware_timestamps-data_handling-63d49279_gpt-5.4_k0en0gfq/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-timezone_aware_timestamps-data_handling-63d49279_gpt-5.4_k0en0gfq/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-0e44a3ec bash -c "cd /repo && python3 -m pytest tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1-expected4] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025-expected0] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025-expected1] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025.12-expected2] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp-1384043025.123456-expected3] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp_ms-1000-expected6] tests/test_deserialization.py::TestFieldDeserialization::test_timestamp_field_deserialization[timestamp_ms-1384043025000-expected5] tests/test_utils.py::test_from_timestamp[1676386740-expected0] tests/test_utils.py::test_from_timestamp[1676386740.58-expected1] tests/test_utils.py::test_from_timestamp_ms[1000-expected1] tests/test_utils.py::test_from_timestamp_ms[1676386740000-expected0] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-timezone_aware_timestamps-data_handling-63d49279_gpt-5.4_k0en0gfq/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
